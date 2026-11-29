@@ -29,9 +29,9 @@ const UserStats = ({ stats = {} }) => {
                     key={idx}
                     className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-md transition-all duration-200 flex flex-col justify-between"
                 >
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-slate-500">{card.title}</span>
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${card.badgeColor}`}>
+                    <div className="flex items-start justify-between gap-2 mb-2 min-w-0">
+                        <span className="text-xs font-bold text-slate-500 min-w-0 leading-snug">{card.title}</span>
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border shrink-0 whitespace-nowrap ${card.badgeColor}`}>
                             {card.badge}
                         </span>
                     </div>

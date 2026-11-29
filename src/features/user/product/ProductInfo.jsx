@@ -1,11 +1,15 @@
-import React, { useState } from "react"; // Bỏ useEffect nếu không dùng
-import { Rating, CircularProgress } from '@mui/material'; // Thêm CircularProgress
-import { Radio, RadioGroup } from '@headlessui/react';
+import React, { useState } from "react";
+import { Rating, CircularProgress, Typography } from '@mui/material';
 import { useCartContext } from "../../../store/user/CartContext";
 import { useToast } from "../../../store/user/ToastContext.jsx";
 
 const ProductInfo = ({ item, selectedVariantId = null, onVariantChange = () => {} }) => {
-  const selectedVariant = item?.variants?.find((variant) => variant.id === selectedVariantId && variant.active && variant.stock > 0) ?? null;
+  const activeVariants = (item?.variants || []).filter((variant) => variant.active);
+  const selectedVariant = activeVariants.find((variant) => variant.id === selectedVariantId && variant.stock > 0) ?? null;
+  const variantSalePrices = activeVariants.map((variant) => variant.salePrice ?? variant.price).filter((price) => typeof price === "number");
+  const minSalePrice = variantSalePrices.length > 0 ? Math.min(...variantSalePrices) : (item?.minSalePrice ?? 0);
+  const maxSalePrice = variantSalePrices.length > 0 ? Math.max(...variantSalePrices) : minSalePrice;
+  const hasPriceRange = !selectedVariant && maxSalePrice > minSalePrice;
   const { addItemToCart, isLoading: isCartLoadingGlobal } = useCartContext();
   const { showToast } = useToast();
   const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -82,11 +86,13 @@ const ProductInfo = ({ item, selectedVariantId = null, onVariantChange = () => {
       </div>
 
       {/* 4. Price */}
-      <div className="flex items-baseline gap-3 mb-6">
+      <div className="flex items-baseline flex-wrap gap-3 mb-6">
         <span className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-          {formatCurrency(selectedVariant?.salePrice ?? item?.minSalePrice)}
+          {hasPriceRange
+            ? `${formatCurrency(minSalePrice)} – ${formatCurrency(maxSalePrice)}`
+            : formatCurrency(selectedVariant?.salePrice ?? item?.minSalePrice)}
         </span>
-        {(selectedVariant?.price ?? item?.minPrice) > (selectedVariant?.salePrice ?? item?.minSalePrice) && (
+        {!hasPriceRange && (selectedVariant?.price ?? item?.minPrice) > (selectedVariant?.salePrice ?? item?.minSalePrice) && (
           <>
             <span className="text-base line-through text-gray-400 font-medium">
               {formatCurrency(selectedVariant?.price ?? item?.minPrice)}
@@ -96,10 +102,15 @@ const ProductInfo = ({ item, selectedVariantId = null, onVariantChange = () => {
             </span>
           </>
         )}
+        {hasPriceRange && (item?.discountPercent || 0) > 0 && (
+          <span className="text-xs bg-red-50 text-red-600 font-bold px-2 py-0.5 rounded-full">
+            -{item.discountPercent}%
+          </span>
+        )}
       </div>
 
       {/* 6. Configuration Selector (If sizes/configs available) */}
-      {item?.variants && item.variants.length > 0 && (
+      {activeVariants.length > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-bold text-gray-900">Cấu hình</span>
@@ -107,22 +118,43 @@ const ProductInfo = ({ item, selectedVariantId = null, onVariantChange = () => {
               <span className="text-xs text-green-600 font-medium">Còn {selectedVariant.stock} sản phẩm</span>
             )}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {item.variants.filter(variant => variant.active).map((variant) => (
-              <button
-                key={variant.id}
-                disabled={variant.stock <= 0}
-                onClick={() => { onVariantChange(variant.id); setQuantity(1); }}
-                className={`px-3 py-2.5 rounded-xl border text-sm font-semibold transition-all cursor-pointer flex items-center justify-between ${
-                  selectedVariant?.id === variant.id
-                    ? 'border-indigo-600 bg-indigo-50/40 text-indigo-900 ring-2 ring-indigo-600/20'
-                    : 'border-gray-200 bg-white text-gray-800 hover:border-gray-300'
-                } ${variant.stock <= 0 ? 'opacity-40 cursor-not-allowed line-through' : ''}`}
-              >
-                <span>{variant.variantName}</span>
-                <span className="text-xs opacity-60">↕</span>
-              </button>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {activeVariants.map((variant) => {
+              const isSelected = selectedVariant?.id === variant.id;
+              const isOutOfStock = variant.stock <= 0;
+              const variantSalePrice = variant.salePrice ?? variant.price;
+              return (
+                <button
+                  key={variant.id}
+                  disabled={isOutOfStock}
+                  onClick={() => { onVariantChange(variant.id); setQuantity(1); }}
+                  className={`px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                    isSelected
+                      ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 ring-2 ring-indigo-600/20'
+                      : 'border-gray-200 bg-white text-gray-800 hover:border-gray-300'
+                  } ${isOutOfStock ? 'opacity-40 cursor-not-allowed' : ''}`}
+                >
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <span className={`text-sm font-semibold leading-snug ${isOutOfStock ? 'line-through' : ''}`}>
+                      {variant.variantName}
+                    </span>
+                    {isOutOfStock && (
+                      <span className="text-[10px] font-bold text-gray-500 uppercase shrink-0">Hết hàng</span>
+                    )}
+                  </div>
+                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                    <span className={`text-xs font-bold ${isSelected ? 'text-indigo-700' : 'text-red-600'}`}>
+                      {formatCurrency(variantSalePrice)}
+                    </span>
+                    {variant.price > variantSalePrice && (
+                      <span className="text-[11px] line-through text-gray-400 font-normal">
+                        {formatCurrency(variant.price)}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

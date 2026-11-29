@@ -184,7 +184,9 @@ export const aiService = {
       });
       return response.data;
     } catch (error) {
-      console.error("Lỗi khi lấy gợi ý sản phẩm tương tự:", error);
+      if (error?.code !== "ERR_CANCELED" && error?.name !== "CanceledError") {
+        console.error("Lỗi khi lấy gợi ý sản phẩm tương tự:", error);
+      }
       throw error;
     }
   },
@@ -202,7 +204,9 @@ export const aiService = {
       });
       return response.data;
     } catch (error) {
-      console.error("Lỗi khi lấy gợi ý sản phẩm đi kèm:", error);
+      if (error?.code !== "ERR_CANCELED" && error?.name !== "CanceledError") {
+        console.error("Lỗi khi lấy gợi ý sản phẩm đi kèm:", error);
+      }
       throw error;
     }
   },
@@ -219,7 +223,9 @@ export const aiService = {
       });
       return response.data;
     } catch (error) {
-      console.error("Lỗi khi lấy gợi ý cá nhân hóa:", error);
+      if (error?.code !== "ERR_CANCELED" && error?.name !== "CanceledError") {
+        console.error("Lỗi khi lấy gợi ý cá nhân hóa:", error);
+      }
       throw error;
     }
   },

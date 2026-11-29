@@ -10,9 +10,9 @@ const CategoryFilters = ({
     return (
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Search and Filters */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1 min-w-0">
                 {/* Search Bar */}
-                <div className="relative flex-1 min-w-60">
+                <div className="relative flex-1 min-w-0 sm:min-w-52">
                     <svg
                         className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                         fill="none"

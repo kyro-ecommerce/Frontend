@@ -91,10 +91,20 @@ export const useCatalogPage = (categoryProp) => {
         others: 'other-products'
       };
       const topName = categoryAliases[categoryProp] || categoryProp;
-      const topCategory = categoryTree?.find(category => category.name.toLowerCase() === String(topName).toLowerCase());
+      const matchingTopCategories = (categoryTree || []).filter((category) => {
+        const lower = category.name.toLowerCase();
+        if (String(topName).toLowerCase() === 'accessories') {
+          return lower === 'accessories' || lower === 'accessory';
+        }
+        return lower === String(topName).toLowerCase();
+      });
+      const topCategory = matchingTopCategories[0];
       const selectedCategory = secondLevelCategoryProp
-        ? topCategory?.subCategories?.find(category =>
-            category.name.toLowerCase().replace(/\s+/g, '-') === secondLevelCategoryProp.toLowerCase())
+        ? matchingTopCategories
+            .flatMap((category) => category.subCategories || [])
+            .find((category) =>
+              category.name.toLowerCase().replace(/\s+/g, '-') === secondLevelCategoryProp.toLowerCase()
+            )
         : topCategory;
       const sortMap = {
         price_low: 'price,asc',
@@ -168,12 +178,34 @@ export const useCatalogPage = (categoryProp) => {
   }, [currentPage, totalPages, loading, handlePageChange]);
 
   const categoryTitleMap = {
-    "laptop": "Laptop", "desktops": "Máy tính bàn", "phone": "Điện thoại",
-    "components": "Linh kiện", "accessories": "Phụ kiện", "others": "Khác",
-    "deals": "Khuyến mãi", "all": "Tất cả sản phẩm"
+    "laptop": "Laptop",
+    "desktops": "Máy tính bàn",
+    "phone": "Điện thoại",
+    "tablet": "Máy tính bảng",
+    "components": "Linh kiện",
+    "accessories": "Phụ kiện",
+    "others": "Sản phẩm khác",
+    "deals": "Khuyến mãi",
+    "all": "Tất cả sản phẩm"
   };
   const secondLevelCategoryTitleMap = {
-    "acer": "Acer", "dell": "Dell", "apple": "Apple", "asus": "Asus", "hp": "HP",
+    "acer": "Acer",
+    "dell": "Dell",
+    "apple": "Apple",
+    "asus": "ASUS",
+    "hp": "HP",
+    "xiaomi": "Xiaomi",
+    "oppo": "OPPO",
+    "oneplus": "OnePlus",
+    "samsung": "Samsung",
+    "anker": "Anker",
+    "sony": "Sony",
+    "monitor": "Màn hình",
+    "mouse": "Chuột",
+    "keyboard": "Bàn phím",
+    "2-in-1": "Laptop 2-trong-1",
+    "gaming": "Gaming",
+    "gaming-console": "Máy chơi game"
   };
 
   const pageTitle = searchParams.get('q')

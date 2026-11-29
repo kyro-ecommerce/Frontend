@@ -56,6 +56,10 @@ api.interceptors.response.use(
         return response;
     },
     async (error) => {
+        if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+            return Promise.reject(error);
+        }
+
         const originalRequest = error.config;
         error.normalizedMessage = getErrorMessage(error);
         error.message = error.normalizedMessage;

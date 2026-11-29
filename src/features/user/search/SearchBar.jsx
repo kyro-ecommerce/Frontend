@@ -21,17 +21,21 @@ const SearchBar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [suggestionSource, setSuggestionSource] = useState('ai');
   const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+  const suppressOpenRef = useRef(false);
+  const debounceTimerRef = useRef(null);
 
   // Sync with URL query param
   useEffect(() => {
-    const currentQ = searchParams.get('q');
-    if (currentQ !== searchTerm) {
-      setSearchTerm(currentQ || '');
-    }
+    const currentQ = new URLSearchParams(location.search).get('q') || '';
+    suppressOpenRef.current = true;
+    setIsOpen(false);
+    setSearchTerm((prev) => (prev !== currentQ ? currentQ : prev));
   }, [location.search]);
 
   // Debounced search logic for live dropdown suggestions
   useEffect(() => {
+    let cancelled = false;
     const trimmed = searchTerm.trim();
     if (!trimmed) {
       setResults([]);
@@ -41,28 +45,39 @@ const SearchBar = () => {
       return;
     }
 
+    if (suppressOpenRef.current) {
+      setIsOpen(false);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
-    const timer = setTimeout(async () => {
+    debounceTimerRef.current = setTimeout(async () => {
       try {
         const { items, total, source } = await loadSuggestions(trimmed, {
           aiSearch: aiService.search,
           catalogSearch: productService.getProductByFilter,
           limit: 7,
         });
+        if (cancelled || suppressOpenRef.current) return;
         setTotalCount(total);
         setResults(items);
         setSuggestionSource(source);
         setIsOpen(true);
       } catch (error) {
+        if (cancelled) return;
         console.error('Lỗi khi tìm kiếm sản phẩm:', error);
         setResults([]);
         setTotalCount(0);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
   }, [searchTerm]);
 
   // Close dropdown on click outside
@@ -78,18 +93,25 @@ const SearchBar = () => {
 
   const handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    suppressOpenRef.current = true;
+    setIsOpen(false);
+    setIsLoading(false);
+    inputRef.current?.blur();
     if (searchTerm.trim()) {
-      setIsOpen(false);
       navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
     }
   };
 
   const handleSelectProduct = (productId) => {
+    suppressOpenRef.current = true;
     setIsOpen(false);
+    inputRef.current?.blur();
     navigate(`/product/${productId}`);
   };
 
   const handleClear = () => {
+    suppressOpenRef.current = false;
     setSearchTerm('');
     setResults([]);
     setTotalCount(0);
@@ -101,11 +123,15 @@ const SearchBar = () => {
       <form onSubmit={handleSearchSubmit} className="relative w-full">
         <div className="flex items-center w-full bg-gray-100/90 hover:bg-gray-200/70 focus-within:bg-white border border-gray-200 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 rounded-full px-3.5 py-1.5 transition-all duration-200 shadow-sm">
           <input
+            ref={inputRef}
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              suppressOpenRef.current = false;
+              setSearchTerm(e.target.value);
+            }}
             onFocus={() => {
-              if (results.length > 0 && searchTerm.trim()) setIsOpen(true);
+              if (!suppressOpenRef.current && results.length > 0 && searchTerm.trim()) setIsOpen(true);
             }}
             placeholder="Tìm kiếm sản phẩm..."
             className="w-full bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none pr-2"

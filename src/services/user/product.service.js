@@ -1,6 +1,8 @@
 import { api } from "../../config/user/ApiConfig";
 import { API_BASE_URL } from "../../config/user/ApiConfig";
 
+let categoriesRequestPromise = null;
+
 export const productService = {
     getProductById: (productId) => {
         try{
@@ -55,6 +57,14 @@ export const productService = {
         return api.get(`${API_BASE_URL}/products`, { params }); // Axios sẽ tự chuyển thành query string
     },
 
-    getCategories: () => api.get(`${API_BASE_URL}/categories`)
+    getCategories: () => {
+        if (!categoriesRequestPromise) {
+            categoriesRequestPromise = api.get(`${API_BASE_URL}/categories`).catch((error) => {
+                categoriesRequestPromise = null;
+                throw error;
+            });
+        }
+        return categoriesRequestPromise;
+    }
 
 };

@@ -92,7 +92,6 @@ const ProductManagementContent = () => {
 
             if (result.success) {
                 toast.success(editingProduct ? "Cập nhật sản phẩm thành công!" : "Thêm sản phẩm mới thành công!");
-                refreshProducts();
             } else {
                 toast.error(result.error || "Thao tác thất bại!");
             }
@@ -154,6 +153,10 @@ const ProductManagementContent = () => {
 
     // Clear filters
     const handleClearFilters = () => {
+        if (searchTimeout.current) {
+            clearTimeout(searchTimeout.current);
+        }
+        setSearchQuery("");
         setLocalFilterState({
             topLevelCategory: '',
             secondLevelCategory: '',
@@ -260,15 +263,16 @@ const ProductManagementContent = () => {
                                         type="search"
                                         className="w-full h-10 pr-4 pl-10 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-[#1D7461] focus:ring-2 focus:ring-[#1D7461]/20 transition-all bg-white"
                                         placeholder="Tìm kiếm sản phẩm theo tên..."
-                                        value={filters.keyword || ''}
+                                        value={searchQuery}
                                         onChange={(e) => {
                                             const value = e.target.value;
+                                            setSearchQuery(value);
                                             if (searchTimeout.current) {
                                                 clearTimeout(searchTimeout.current);
                                             }
                                             searchTimeout.current = setTimeout(() => {
                                                 updateFilters({ keyword: value });
-                                            }, 150);
+                                            }, 300);
                                         }}
                                     />
                                 </div>

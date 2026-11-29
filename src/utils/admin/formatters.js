@@ -10,12 +10,21 @@ export const formatCurrency = (amount) => {
     return new Intl.NumberFormat('vi-VN').format(amount || 0) + 'đ';
 };
 
+const parseDateInput = (val) => {
+    if (!val) return null;
+    if (Array.isArray(val)) {
+        const [year, month, day, hour = 0, minute = 0, second = 0] = val;
+        return new Date(year, month - 1, day, hour, minute, second);
+    }
+    return new Date(val);
+};
+
 export const formatDate = (dateTimeStr) => {
     if (!dateTimeStr) return "N/A";
 
     try {
-        const date = new Date(dateTimeStr);
-        if (isNaN(date.getTime())) return "N/A"; // Kiểm tra ngày hợp lệ
+        const date = parseDateInput(dateTimeStr);
+        if (!date || isNaN(date.getTime())) return "N/A"; // Kiểm tra ngày hợp lệ
 
         return new Intl.DateTimeFormat("vi-VN", {
             year: "numeric",
@@ -32,8 +41,8 @@ export const formatDateTime = (dateTimeStr) => {
     if (!dateTimeStr) return "N/A";
 
     try {
-        const date = new Date(dateTimeStr);
-        if (isNaN(date.getTime())) return "N/A"; // Kiểm tra ngày hợp lệ
+        const date = parseDateInput(dateTimeStr);
+        if (!date || isNaN(date.getTime())) return "N/A"; // Kiểm tra ngày hợp lệ
 
         return new Intl.DateTimeFormat("vi-VN", {
             year: "numeric",
@@ -64,8 +73,8 @@ export const getRelativeTime = (dateTimeStr) => {
     if (!dateTimeStr) return "N/A";
 
     try {
-        const date = new Date(dateTimeStr);
-        if (isNaN(date.getTime())) return "N/A";
+        const date = parseDateInput(dateTimeStr);
+        if (!date || isNaN(date.getTime())) return "N/A";
 
         const now = new Date();
         const diffMs = now - date;

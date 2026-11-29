@@ -37,6 +37,7 @@ const CustomerRouters = () => {
             <Route path="desktop-computers/:secondLevelCategory?/:page?" element={<Catalog category="desktops" />} />
             <Route path="accessories/:secondLevelCategory?/:page?" element={<Catalog category="accessories" />} />
             <Route path="phone/:secondLevelCategory?/:page?" element={<Catalog category="phone" />} />
+            <Route path="tablet/:secondLevelCategory?/:page?" element={<Catalog category="tablet" />} />
             <Route path="computer-parts/:secondLevelCategory?/:page?" element={<Catalog category="components" />} />
             <Route path="other-products/:secondLevelCategory?/:page?" element={<Catalog category="others" />} />
 

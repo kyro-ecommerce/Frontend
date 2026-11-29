@@ -1,51 +1,179 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiMapPin, FiPhone, FiMail, FiFacebook, FiInstagram, FiCreditCard } from "react-icons/fi";
+import { productService } from "../../services/user/product.service";
 
-const FooterLinkSection = ({ title, links, pathPrefix = "" }) => {
+const CATEGORY_LABELS = {
+  phone: "Điện thoại",
+  laptop: "Laptop",
+  tablet: "Máy tính bảng",
+  accessory: "Phụ kiện",
+  accessories: "Phụ kiện",
+  "desktop-computers": "Máy tính bàn",
+  "other-products": "Sản phẩm khác",
+  monitor: "Màn hình",
+  mouse: "Chuột",
+  keyboard: "Bàn phím",
+  "2-in-1": "Laptop 2-trong-1",
+  gaming: "Laptop Gaming",
+  "gaming-console": "Máy chơi game",
+};
+
+const toSlug = (name) => String(name || "").trim().toLowerCase().replace(/\s+/g, "-");
+
+const getCategoryLabel = (name) => {
+  const key = toSlug(name);
+  return CATEGORY_LABELS[key] || name;
+};
+
+const FooterLinkSection = ({ title, titlePath, links }) => {
   return (
     <div>
       <h3 className="mb-4 text-xs sm:text-sm font-bold text-white uppercase tracking-wider border-l-2 border-blue-500 pl-2.5">
-        {title}
+        {titlePath ? (
+          <Link to={titlePath} className="hover:text-blue-400 transition-colors">
+            {title}
+          </Link>
+        ) : (
+          title
+        )}
       </h3>
       <ul className="space-y-2">
-        {links.map((link, index) => {
-          const linkPath = link.toLowerCase().replace(/\s+/g, "-");
-          const fullPath = `${pathPrefix}/${linkPath}`;
-
-          return (
-            <li key={index}>
-              <Link
-                to={fullPath}
-                className="text-xs sm:text-sm text-gray-400 hover:text-blue-400 hover:translate-x-1 transition-all duration-200 inline-block"
-              >
-                {link}
-              </Link>
-            </li>
-          );
-        })}
+        {links.map((item) => (
+          <li key={item.to}>
+            <Link
+              to={item.to}
+              className="text-xs sm:text-sm text-gray-400 hover:text-blue-400 hover:translate-x-1 transition-all duration-200 inline-block"
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   );
 };
 
 const Footer = () => {
-  const componentsLinks = ["CPU", "Ổ cứng", "Card đồ họa", "Vỏ case/ Nguồn", "RAM", "Tai nghe / Loa", "Bàn phím / Chuột"];
-  const desktopLinks = ["Custom PC", "MSI All-In-One PC", "HP/Compaq PC", "ASUS PC", "Tecs PC"];
-  const phoneLinks = ["iPhone series", "Oppo", "Xiaomi", "Samsung", "Vivo", "Gaming phone"];
-  const laptopLinks = ["Acer", "Asus", "Dell", "HP", "MSI", "Lenovo", "Macbook"];
-  const accessoryLinks = ["Tai nghe không dây", "Cáp sạc", "Sạc dự phòng", "Ốp lưng", "Kính cường lực"];
+  const [categoryTree, setCategoryTree] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    productService
+      .getCategories()
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.data)) {
+          setCategoryTree(res.data);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCategoryTree([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const footerSections = useMemo(() => {
+    const byKey = new Map();
+    for (const cat of categoryTree) {
+      if (!cat?.name) continue;
+      byKey.set(toSlug(cat.name), cat);
+    }
+
+    const buildSubLinks = (cat, prefix) =>
+      (cat?.subCategories || []).map((sub) => ({
+        label: getCategoryLabel(sub.name),
+        to: `${prefix}/${toSlug(sub.name)}`,
+      }));
+
+    const sections = [];
+
+    const phoneCat = byKey.get("phone");
+    if (phoneCat) {
+      sections.push({
+        key: "phone",
+        title: getCategoryLabel(phoneCat.name),
+        titlePath: "/phone",
+        links: [{ label: "Tất cả điện thoại", to: "/phone" }, ...buildSubLinks(phoneCat, "/phone")],
+      });
+    }
+
+    const laptopCat = byKey.get("laptop");
+    if (laptopCat) {
+      sections.push({
+        key: "laptop",
+        title: getCategoryLabel(laptopCat.name),
+        titlePath: "/laptop",
+        links: [{ label: "Tất cả laptop", to: "/laptop" }, ...buildSubLinks(laptopCat, "/laptop")],
+      });
+    }
+
+    const tabletCat = byKey.get("tablet");
+    if (tabletCat) {
+      sections.push({
+        key: "tablet",
+        title: getCategoryLabel(tabletCat.name),
+        titlePath: "/tablet",
+        links: [{ label: "Tất cả máy tính bảng", to: "/tablet" }, ...buildSubLinks(tabletCat, "/tablet")],
+      });
+    }
+
+    const accessoriesCat = byKey.get("accessories");
+    const accessoryCat = byKey.get("accessory");
+    if (accessoriesCat || accessoryCat) {
+      const seen = new Set();
+      const mergedLinks = [
+        ...buildSubLinks(accessoriesCat, "/accessories"),
+        ...buildSubLinks(accessoryCat, "/accessories"),
+      ].filter((item) => {
+        if (seen.has(item.to)) return false;
+        seen.add(item.to);
+        return true;
+      });
+      sections.push({
+        key: "accessories",
+        title: "Phụ kiện",
+        titlePath: "/accessories",
+        links: [{ label: "Tất cả phụ kiện", to: "/accessories" }, ...mergedLinks],
+      });
+    }
+
+    const desktopCat = byKey.get("desktop-computers");
+    const otherCat = byKey.get("other-products");
+    const extraLinks = [];
+    if (desktopCat) {
+      extraLinks.push({ label: getCategoryLabel(desktopCat.name), to: "/desktop-computers" });
+      extraLinks.push(...buildSubLinks(desktopCat, "/desktop-computers"));
+    }
+    if (otherCat) {
+      extraLinks.push(...buildSubLinks(otherCat, "/other-products"));
+    }
+    extraLinks.push({ label: "Tất cả sản phẩm", to: "/product/all" });
+
+    sections.push({
+      key: "others",
+      title: "PC & Thiết bị khác",
+      titlePath: "/product/all",
+      links: extraLinks,
+    });
+
+    return sections;
+  }, [categoryTree]);
 
   return (
     <footer className="bg-[#0B0F17] text-gray-300 border-t border-gray-800/60 font-sans">
       <div className="max-w-screen-xl mx-auto px-6 py-12 md:py-16">
-        {/* Navigation Grid */}
+        {/* Dynamic Category Navigation Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 mb-12">
-          <FooterLinkSection title="Linh kiện" links={componentsLinks} pathPrefix="/computer-parts" />
-          <FooterLinkSection title="Máy tính bàn" links={desktopLinks} pathPrefix="/desktop-computers" />
-          <FooterLinkSection title="Điện thoại" links={phoneLinks} pathPrefix="/phone" />
-          <FooterLinkSection title="Laptop" links={laptopLinks} pathPrefix="/laptop" />
-          <FooterLinkSection title="Phụ kiện" links={accessoryLinks} pathPrefix="/accessories" />
+          {footerSections.map((section) => (
+            <FooterLinkSection
+              key={section.key}
+              title={section.title}
+              titlePath={section.titlePath}
+              links={section.links}
+            />
+          ))}
         </div>
 
         {/* Divider */}

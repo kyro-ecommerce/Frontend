@@ -80,9 +80,9 @@ const ProductDetail = () => {
             />
 
             {/* AI Gợi ý sản phẩm tương tự */}
-            {requestedVariant && !selectedVariant && <Alert severity="warning">SKU trong liên kết không còn khả dụng hoặc không thuộc sản phẩm này. Vui lòng chọn lại cấu hình.</Alert>}
+            {requestedVariant && !selectedVariant && <Alert severity="warning">Cấu hình trong liên kết không còn khả dụng. Vui lòng chọn cấu hình khác.</Alert>}
             {needsVariantChoice ? (
-              <p className="my-4 text-sm text-gray-600">Chọn cấu hình để xem sản phẩm tương tự đúng SKU.</p>
+              <p className="my-4 text-sm text-gray-600">Vui lòng chọn cấu hình ở trên để xem các sản phẩm tương tự phù hợp.</p>
             ) : <RelatedProducts productId={productId} targetVariantId={selectedVariant?.id ?? null} rankingPolicy={rankingPolicy} onRankingPolicyChange={chooseRankingPolicy} showRankingControls={recommendationDemo} />}
 
             {/* AI Gợi ý phụ kiện mua kèm */}

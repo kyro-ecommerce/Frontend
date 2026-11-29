@@ -33,7 +33,13 @@ const RelatedProducts = ({ productId, targetVariantId = null, rankingPolicy = "h
             {showRankingControls && rankingPolicy === "capacity_first" && <p className="mt-2 text-sm text-gray-600">Ưu tiên cấu hình gần SKU đang chọn; bằng nhau ưu tiên giá thấp hơn. Không so hiệu năng CPU/GPU, không tự đặt ngân sách.</p>}
           </div>
         </div>
-        {!similarProducts.length && <p className="text-sm text-gray-600">{data?.comparisonStatus === "unknown_target_capacities" ? "Chưa đủ RAM/lưu trữ của SKU gốc để so sánh cấu hình." : "Chưa có SKU tương tự đủ điều kiện trong catalog."}</p>}
+        {!similarProducts.length && (
+          <p className="text-sm text-gray-600">
+            {data?.comparisonStatus === "unknown_target_capacities"
+              ? "Chưa có đủ thông số cấu hình để gợi ý sản phẩm tương tự."
+              : "Hiện chưa có sản phẩm tương tự phù hợp cho cấu hình này."}
+          </p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {similarProducts.map((item, index) => {
             const card = mapSimilarProductCard(item);

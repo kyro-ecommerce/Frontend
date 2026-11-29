@@ -16,7 +16,13 @@ const CustomTooltip = ({ active, payload, label }) => {
     return null;
 };
 
-const formatDate = (date) => date.toISOString().split('T')[0];
+const formatDate = (date) => {
+    if (!date || !(date instanceof Date) || isNaN(date.getTime())) return null;
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
 
 const RevenueByTime = ({ initialData = [], isLoading, onDateChange, orderStats = {} }) => {
     const safeData = Array.isArray(initialData) ? initialData : [];
@@ -33,7 +39,10 @@ const RevenueByTime = ({ initialData = [], isLoading, onDateChange, orderStats =
     }, [initialData]);
 
     const handleFilterClick = () => {
-        onDateChange(formatDate(startDate), formatDate(endDate));
+        const startStr = formatDate(startDate);
+        const endStr = formatDate(endDate);
+        if (!startStr || !endStr) return;
+        onDateChange(startStr, endStr);
     };
 
     const completedRate = orderStats.totalOrders > 0
@@ -76,8 +85,8 @@ const RevenueByTime = ({ initialData = [], isLoading, onDateChange, orderStats =
                     </div>
                     <button 
                         onClick={handleFilterClick} 
-                        className="px-3.5 py-1.5 bg-[#1D7461] hover:bg-[#136050] text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow-sm shadow-[#1D7461]/20 border-none disabled:opacity-50" 
-                        disabled={isLoading}
+                        className="px-3.5 py-1.5 bg-[#1D7461] hover:bg-[#136050] text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow-sm shadow-[#1D7461]/20 border-none disabled:opacity-50 disabled:cursor-not-allowed" 
+                        disabled={isLoading || !formatDate(startDate) || !formatDate(endDate)}
                     >
                         Lọc
                     </button>
