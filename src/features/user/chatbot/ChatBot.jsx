@@ -1,13 +1,75 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import Cookies from "js-cookie";
-import { v4 as uuidv4 } from 'uuid'; // Thư viện để tạo ID duy nhất
 import { aiService } from "../../../services/user/ai.service";
+import { chatConversation } from "../../../services/user/chatConversation.js";
 import {
   attachRecommendation,
   cardTracking,
   firstImpression,
   sendRecommendationEvent,
 } from "../../../services/user/recommendationExposure.js";
+
+const HISTORY_KEY = "kyro.chat.history.v1";
+const LEGACY_HISTORY_COOKIE = "tech_shop_rasa_chat_history";
+const WELCOME_MESSAGE = {
+  sender: "bot",
+  content: "Xin chào! Tôi là trợ lý Kyro Store AI. Tôi có thể giúp gì cho bạn?",
+};
+
+const readHistory = () => {
+  let savedHistory;
+  try {
+    savedHistory = sessionStorage.getItem(HISTORY_KEY);
+  } catch {
+    // The widget also works when the browser blocks storage.
+  }
+
+  try {
+    const messages = JSON.parse(savedHistory ?? Cookies.get(LEGACY_HISTORY_COOKIE) ?? "[]");
+    if (Array.isArray(messages)) {
+      const history = messages.filter((message) =>
+        ["bot", "user"].includes(message?.sender) && typeof message.content === "string"
+      ).map((message) => {
+        if (!message.isHTML) return message;
+        const template = document.createElement("template");
+        template.innerHTML = message.content;
+        template.content.querySelectorAll("br").forEach((lineBreak) => lineBreak.replaceWith("\n"));
+        return { ...message, content: template.content.textContent, isHTML: false };
+      });
+      if (history.length) return history;
+    }
+  } catch {
+    // An invalid saved transcript starts with the welcome message.
+  }
+  return [WELCOME_MESSAGE];
+};
+
+const renderReply = (content) => {
+  const markup = /\[([^\]\n]+)\]\(([^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+  const parts = [];
+  let offset = 0;
+  for (const match of content.matchAll(markup)) {
+    const [token, label, url, bold, italic] = match;
+    const key = match.index;
+    parts.push(content.slice(offset, key));
+    if (url && /^(?:https?:\/\/|\/(?![/\\]))/i.test(url)) {
+      parts.push(
+        <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="font-bold text-blue-600 underline hover:text-blue-800">
+          {label} 🔗
+        </a>
+      );
+    } else if (bold) {
+      parts.push(<strong key={key}>{bold}</strong>);
+    } else if (italic) {
+      parts.push(<em key={key}>{italic}</em>);
+    } else {
+      parts.push(token);
+    }
+    offset = key + token.length;
+  }
+  parts.push(content.slice(offset));
+  return parts;
+};
 
 // Chat cards render as soon as the reply arrives inside the open widget, so they
 // count as shown then; each (reply, product) pair is reported once.
@@ -30,45 +92,20 @@ const reportChatClick = (prod, index) => {
 };
 
 const ChatBot = () => {
-  const [messages, setMessages] = useState([
-    { sender: "bot", content: "Xin chào! Tôi là trợ lý Kyro Store AI. Tôi có thể giúp gì cho bạn?" }
-  ]);
+  const [messages, setMessages] = useState(readHistory);
   const [inputValue, setInputValue] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
-
-  // --- THAY ĐỔI 1: Lấy hoặc tạo Sender ID cho Rasa ---
-  const getSenderId = () => {
-    let senderId = Cookies.get('rasa_sender_id');
-    if (!senderId) {
-      senderId = uuidv4(); // Tạo một ID mới nếu chưa có
-      Cookies.set('rasa_sender_id', senderId, { expires: 365 });
-    }
-    return senderId;
-  };
-
-  // --- LOGIC LƯU VÀ TẢI LỊCH SỬ CHAT (GIỮ NGUYÊN) ---
-  useEffect(() => {
-    const storedMessages = Cookies.get('tech_shop_rasa_chat_history'); 
-    if (storedMessages) {
-      try {
-        const parsedMessages = JSON.parse(storedMessages);
-        if (Array.isArray(parsedMessages) && parsedMessages.length > 0) {
-            setMessages(parsedMessages);
-        } else {
-            setMessages([ { sender: "bot", content: "Xin chào! Tôi là trợ lý Kyro Store AI. Tôi có thể giúp gì cho bạn?" }]);
-        }
-      } catch (error) {
-        console.error("Lỗi phân tích lịch sử chat đã lưu:", error);
-        setMessages([ { sender: "bot", content: "Xin chào! Tôi là trợ lý Kyro Store AI. Tôi có thể giúp gì cho bạn?" }]);
-      }
-    }
-  }, []);
+  const pendingReply = useRef(null);
 
   useEffect(() => {
-    if (messages.length > 0) { 
-      Cookies.set('tech_shop_rasa_chat_history', JSON.stringify(messages), { expires: 7 });
+    if (messages.length === 1 && messages[0] === WELCOME_MESSAGE) return;
+    try {
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify(messages));
+      if (Cookies.get(LEGACY_HISTORY_COOKIE)) Cookies.remove(LEGACY_HISTORY_COOKIE);
+    } catch {
+      // Keep the current chat usable when storage is unavailable.
     }
   }, [messages]);
 
@@ -80,46 +117,43 @@ const ChatBot = () => {
 
 
   const sendMessage = async () => {
-    if (!inputValue.trim() || isTyping) return;
+    const messageToSend = inputValue.trim();
+    if (!messageToSend || pendingReply.current) return;
 
-    const senderId = getSenderId();
-    const userMessage = { sender: "user", content: inputValue };
-    setMessages(prevMessages => [...prevMessages, userMessage]);
-    const messageToSend = inputValue;
+    const request = {};
+    pendingReply.current = request;
+    setMessages((prev) => [...prev, { sender: "user", content: messageToSend }]);
     setInputValue("");
     setIsTyping(true);
 
     try {
-      const data = await aiService.chat(messageToSend);
-      setIsTyping(false);
+      const data = await aiService.chat(messageToSend, { conversationId: chatConversation.get() });
+      if (pendingReply.current !== request) return;
 
-      if (data && data.reply) {
-        let formattedText = data.reply
-          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-bold underline hover:text-blue-800 inline-flex items-center gap-1 mx-1">$1 🔗</a>')
-          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-          .replace(/\*(.*?)\*/g, "<em>$1</em>")
-          .replace(/\n/g, "<br />");
-
-        setMessages((prevMessages) => [
-          ...prevMessages,
-          {
-            sender: "bot",
-            content: formattedText,
-            isHTML: true,
-            recommendedProducts: trackChatCards(data.recommended_products || [], data),
-          },
-        ]);
-      }
-    } catch (error) {
-      console.error("Lỗi khi kết nối AI Service:", error);
-      setIsTyping(false);
-      setMessages((prevMessages) => [
-        ...prevMessages,
+      chatConversation.set(data?.conversation_id);
+      const recommendedProducts = trackChatCards(data?.recommended_products || [], data);
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          content: data?.reply || "Xin lỗi, hiện tại tôi chưa tìm thấy phản hồi phù hợp.",
+          recommendedProducts,
+        },
+      ]);
+    } catch {
+      if (pendingReply.current !== request) return;
+      setMessages((prev) => [
+        ...prev,
         {
           sender: "bot",
           content: "Xin lỗi, hệ thống AI đang bận. Vui lòng thử lại sau.",
         },
       ]);
+    } finally {
+      if (pendingReply.current === request) {
+        pendingReply.current = null;
+        setIsTyping(false);
+      }
     }
   };
 
@@ -138,10 +172,16 @@ const ChatBot = () => {
   };
 
   const clearChatHistory = () => {
-    Cookies.remove('tech_shop_rasa_chat_history');
-    setMessages([
-      { sender: "bot", content: "Xin chào! Tôi là trợ lý Kyro Store AI. Tôi có thể giúp gì cho bạn?" }
-    ]);
+    pendingReply.current = null;
+    chatConversation.clear();
+    try {
+      sessionStorage.removeItem(HISTORY_KEY);
+    } catch {
+      // The in-memory chat is still cleared below.
+    }
+    Cookies.remove(LEGACY_HISTORY_COOKIE);
+    setIsTyping(false);
+    setMessages([WELCOME_MESSAGE]);
   };
   
   return (
@@ -160,7 +200,7 @@ const ChatBot = () => {
 
       {isOpen && (
         <div 
-            className="absolute bottom-18 right-0 w-full max-w-sm sm:w-96 h-125 bg-white rounded-lg shadow-xl flex flex-col border border-gray-300 overflow-hidden"
+            className="absolute bottom-18 right-0 h-125 max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] max-w-sm bg-white rounded-lg shadow-xl flex flex-col border border-gray-300 overflow-hidden"
             role="dialog" aria-modal="true" aria-labelledby="chatbox-header"
         >
           <div id="chatbox-header" className="bg-blue-600 text-white p-3 sm:p-4 rounded-t-lg flex justify-between items-center shrink-0">
@@ -187,7 +227,11 @@ const ChatBot = () => {
                     </div>
                   )}
                   <div className={`p-2.5 sm:p-3 rounded-xl max-w-[85%] wrap-break-word text-sm ${ message.sender === "user" ? "bg-blue-600 text-white rounded-br-none" : "bg-gray-100 text-gray-800 rounded-bl-none shadow-xs"}`}>
-                    {message.isHTML ? <div dangerouslySetInnerHTML={{ __html: message.content }} /> : message.content ? <p>{message.content}</p> : null}
+                    {message.content && (
+                      <p className="whitespace-pre-wrap">
+                        {message.sender === "bot" ? renderReply(message.content) : message.content}
+                      </p>
+                    )}
                     {message.image && <img src={message.image} alt="Hình ảnh từ bot" className="mt-2 rounded-md max-w-full h-auto" />}
                   </div>
                   {message.sender === "user" && (
@@ -300,7 +344,7 @@ const ChatBot = () => {
               onChange={(e) => setInputValue(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Nhập tin nhắn..."
-              className="flex-1 border border-gray-300 rounded-l-md p-2 text-sm sm:text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="min-w-0 flex-1 border border-gray-300 rounded-l-md p-2 text-sm sm:text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               disabled={isTyping} 
               aria-label="Chat input"
             />
