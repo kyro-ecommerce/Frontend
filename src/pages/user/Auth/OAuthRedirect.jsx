@@ -1,30 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { CircularProgress, Typography, Box, Alert } from '@mui/material';
 import { useAuthContext } from '../../../store/user/AuthContext';
+import { authService } from '../../../services/user/auth.service';
 import { saveTokenToLocalStorage } from '../../../services/user/util';
 
 const OAuthRedirect = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { setAuthTokenAndFetchUser } = useAuthContext();
+  const hasProcessedRef = useRef(false);
 
   const [status, setStatus] = useState('loading');
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    console.log('OAuthRedirect mounted');
-    console.log('Current location:', location);
-    console.log('Search params:', location.search);
+    if (hasProcessedRef.current) {
+      return;
+    }
+    hasProcessedRef.current = true;
 
     const handleOAuthRedirect = async () => {
       try {
         const params = new URLSearchParams(location.search);
-        const token = params.get('token');
+        const code = params.get('code');
         const oauthError = params.get('error');
 
-        console.log('Token from URL:', token);
-        console.log('Error from URL:', oauthError);
+        // Scrub sensitive OAuth parameters from browser URL bar & history immediately
+        if (location.search) {
+          window.history.replaceState({}, document.title, location.pathname);
+        }
 
         if (oauthError) {
           console.error("OAuth error from backend:", oauthError);
@@ -34,45 +39,39 @@ const OAuthRedirect = () => {
           return;
         }
 
-        if (token) {
-          console.log('Processing token...');
+        if (code) {
           setStatus('loading');
-          
+
           try {
-            // Lưu token vào localStorage trước
+            const token = await authService.exchangeOAuthCode(code);
+            if (!token) {
+              throw new Error("OAuth2 exchange did not return an access token");
+            }
             saveTokenToLocalStorage(token);
-            
+
             let userData = null;
             if (setAuthTokenAndFetchUser && typeof setAuthTokenAndFetchUser === 'function') {
-              console.log('Calling setAuthTokenAndFetchUser...');
               userData = await setAuthTokenAndFetchUser(token);
-            } else {
-              console.warn('setAuthTokenAndFetchUser not available, using fallback');
             }
-            
+
             setStatus('success');
-            console.log('OAuth success, user profile:', userData);
-            
+
             const role = userData?.role || (typeof userData?.role === 'object' ? userData.role.name : null);
-            
+
             setTimeout(() => {
               if (role === 'ADMIN') {
-                console.log('Admin user detected via OAuth, redirecting to /admin');
                 window.location.href = '/admin';
               } else {
-                console.log('Regular user detected via OAuth, redirecting to /');
                 navigate('/');
               }
             }, 1000);
-            
           } catch (error) {
-            console.error("Error processing token:", error);
+            console.error("Error processing OAuth authentication:", error);
             setStatus('error');
             setErrorMessage('Có lỗi xảy ra khi xử lý thông tin đăng nhập.');
             setTimeout(() => navigate('/'), 3000);
           }
         } else {
-          console.error("No token found in URL");
           setStatus('error');
           setErrorMessage('Không tìm thấy thông tin xác thực.');
           setTimeout(() => navigate('/'), 3000);
@@ -86,7 +85,7 @@ const OAuthRedirect = () => {
     };
 
     handleOAuthRedirect();
-  }, [navigate, location.search, setAuthTokenAndFetchUser]);
+  }, [navigate, location.pathname, location.search, setAuthTokenAndFetchUser]);
 
   return (
     <Box

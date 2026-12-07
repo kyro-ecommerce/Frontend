@@ -52,6 +52,15 @@ export const authService = {
         }
     },
 
+    exchangeOAuthCode: async (code) => {
+        const response = await axios.post(
+            `${API_BASE_URL}/auth/oauth2/exchange`,
+            { code },
+            { withCredentials: true }
+        );
+        return response.data?.accessToken;
+    },
+
     logout: async () => {
         try {
             const token = getTokenFromLocalStorage(); // getTokenFromLocalStorage vẫn có thể ở util
