@@ -23,21 +23,31 @@ export const aiService = {
     }))
     .catch(() => null),
   /**
-   * Send chat message to AI shopping consultant (Gemini RAG)
+   * Send a question and an optional product image.
    * @param {string} message 
    */
-  chat: async (message, { conversationId = null } = {}) => {
-    try {
-      const response = await api.post(`${API_BASE_URL}/ai/chat`, {
+  chat: async (message, { conversationId = null, imageBase64 = null } = {}) => {
+    if (imageBase64) {
+      // Vision can take longer than the gateway's regular JSON request timeout.
+      let metadata;
+      let reply = "";
+      await aiService.chatStream(
         message,
-        session_id: getAiSessionId(),
-        ...(conversationId ? { conversation_id: conversationId } : {}),
-      });
-      return response.data;
-    } catch (error) {
-      console.error("Lỗi khi kết nối AI Chatbot:", error);
-      throw error;
+        (data) => { metadata = data; },
+        (chunk) => { reply += chunk; },
+        null,
+        (error) => { throw error; },
+        { conversationId, imageBase64 },
+      );
+      if (!metadata || !reply) throw new Error("Incomplete image response");
+      return { ...metadata, reply };
     }
+    const response = await api.post(`${API_BASE_URL}/ai/chat`, {
+      message,
+      session_id: getAiSessionId(),
+      ...(conversationId ? { conversation_id: conversationId } : {}),
+    });
+    return response.data;
   },
 
   /**
@@ -48,11 +58,12 @@ export const aiService = {
    * @param {function} onDone ()
    * @param {function} onError (err)
    */
-  chatStream: async (message, onMetadata, onChunk, onDone, onError, { conversationId = null } = {}) => {
+  chatStream: async (message, onMetadata, onChunk, onDone, onError, { conversationId = null, imageBase64 = null } = {}) => {
     try {
       const token = getTokenFromLocalStorage();
       const body = JSON.stringify({
         message,
+        ...(imageBase64 ? { image_base64: imageBase64 } : {}),
         session_id: getAiSessionId(),
         ...(conversationId ? { conversation_id: conversationId } : {}),
       });
@@ -76,7 +87,9 @@ export const aiService = {
       }
 
       if (!response.ok) {
-        throw new Error(`HTTP error ${response.status}`);
+        const error = new Error(`HTTP error ${response.status}`);
+        error.status = response.status;
+        throw error;
       }
 
       const reader = response.body.getReader();
