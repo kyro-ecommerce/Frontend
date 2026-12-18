@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import Cookies from "js-cookie";
+import { ImagePlus, X } from "lucide-react";
 import { aiService } from "../../../services/user/ai.service";
 import { chatConversation } from "../../../services/user/chatConversation.js";
 import {
@@ -91,6 +92,26 @@ const reportChatClick = (prod, index) => {
   sendRecommendationEvent("CLICK", pid, tracking);
 };
 
+async function prepareImage(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+    throw new Error("Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB.");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.88);
+  } finally {
+    bitmap.close();
+  }
+}
+
 const ChatBot = () => {
   const [messages, setMessages] = useState(readHistory);
   const [inputValue, setInputValue] = useState("");
@@ -98,11 +119,39 @@ const ChatBot = () => {
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
   const pendingReply = useRef(null);
+  const imageInput = useRef(null);
+  const [attachment, setAttachment] = useState(null);
+  const [imageError, setImageError] = useState("");
+  const [preparing, setPreparing] = useState(false);
+  const imageRequest = useRef(0);
+
+  const selectImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const request = ++imageRequest.current;
+    setAttachment(null);
+    setImageError("");
+    setPreparing(true);
+    try {
+      const preview = await prepareImage(file);
+      if (imageRequest.current === request) setAttachment(preview);
+    } catch (error) {
+      if (imageRequest.current === request) {
+        setImageError(error.name === "Error" ? error.message : "Không đọc được ảnh. Bạn chọn ảnh khác nhé.");
+      }
+    } finally {
+      if (imageRequest.current === request) setPreparing(false);
+    }
+  };
 
   useEffect(() => {
     if (messages.length === 1 && messages[0] === WELCOME_MESSAGE) return;
     try {
-      sessionStorage.setItem(HISTORY_KEY, JSON.stringify(messages));
+      const history = messages.map((message) => message.attachment
+        ? { sender: message.sender, content: "[Ảnh] " + message.content }
+        : message);
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history));
       if (Cookies.get(LEGACY_HISTORY_COOKIE)) Cookies.remove(LEGACY_HISTORY_COOKIE);
     } catch {
       // Keep the current chat usable when storage is unavailable.
@@ -117,17 +166,22 @@ const ChatBot = () => {
 
 
   const sendMessage = async () => {
-    const messageToSend = inputValue.trim();
-    if (!messageToSend || pendingReply.current) return;
+    if (preparing || pendingReply.current || (!inputValue.trim() && !attachment)) return;
+    const messageToSend = inputValue.trim() || "Đây là sản phẩm nào?";
 
     const request = {};
     pendingReply.current = request;
-    setMessages((prev) => [...prev, { sender: "user", content: messageToSend }]);
+    setMessages((prev) => [...prev, { sender: "user", content: messageToSend, attachment }]);
+    setAttachment(null);
+    setImageError("");
     setInputValue("");
     setIsTyping(true);
 
     try {
-      const data = await aiService.chat(messageToSend, { conversationId: chatConversation.get() });
+      const data = await aiService.chat(messageToSend, {
+        conversationId: chatConversation.get(),
+        imageBase64: attachment?.split(",")[1],
+      });
       if (pendingReply.current !== request) return;
 
       chatConversation.set(data?.conversation_id);
@@ -140,13 +194,19 @@ const ChatBot = () => {
           recommendedProducts,
         },
       ]);
-    } catch {
+    } catch (error) {
       if (pendingReply.current !== request) return;
+      if (attachment) {
+        setAttachment(attachment);
+        setInputValue(inputValue);
+      }
       setMessages((prev) => [
         ...prev,
         {
           sender: "bot",
-          content: "Xin lỗi, hệ thống AI đang bận. Vui lòng thử lại sau.",
+          content: attachment && [413, 422].includes(error.status)
+            ? "Ảnh không hợp lệ hoặc quá lớn. Bạn chọn ảnh khác nhé."
+            : "Xin lỗi, hệ thống AI đang bận. Vui lòng thử lại sau.",
         },
       ]);
     } finally {
@@ -173,6 +233,10 @@ const ChatBot = () => {
 
   const clearChatHistory = () => {
     pendingReply.current = null;
+    imageRequest.current += 1;
+    setPreparing(false);
+    setAttachment(null);
+    setImageError("");
     chatConversation.clear();
     try {
       sessionStorage.removeItem(HISTORY_KEY);
@@ -227,6 +291,9 @@ const ChatBot = () => {
                     </div>
                   )}
                   <div className={`p-2.5 sm:p-3 rounded-xl max-w-[85%] wrap-break-word text-sm ${ message.sender === "user" ? "bg-blue-600 text-white rounded-br-none" : "bg-gray-100 text-gray-800 rounded-bl-none shadow-xs"}`}>
+                    {message.attachment && (
+                      <img src={message.attachment} alt="Ảnh bạn đã gửi" className="mb-2 max-h-36 rounded-md object-contain" />
+                    )}
                     {message.content && (
                       <p className="whitespace-pre-wrap">
                         {message.sender === "bot" ? renderReply(message.content) : message.content}
@@ -336,25 +403,44 @@ const ChatBot = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="border-t border-gray-200 p-3 sm:p-4 flex shrink-0">
-            <input
-              type="text"
-              name="chat-input" 
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="Nhập tin nhắn..."
-              className="min-w-0 flex-1 border border-gray-300 rounded-l-md p-2 text-sm sm:text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              disabled={isTyping} 
-              aria-label="Chat input"
-            />
-            <button 
-              onClick={sendMessage}
-              className="bg-blue-600 text-white px-3 sm:px-4 rounded-r-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isTyping || !inputValue.trim()} aria-label="Gửi tin nhắn"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
-            </button>
+          <div className="border-t border-gray-200 p-3 sm:p-4 shrink-0">
+            {preparing && <p role="status" className="mb-2 text-sm text-gray-600">Đang xử lý ảnh…</p>}
+            {imageError && <p role="alert" className="mb-2 text-sm text-red-700">{imageError}</p>}
+            {attachment && (
+              <div className="relative mb-2 w-fit">
+                <img src={attachment} alt="Ảnh đính kèm" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain" />
+                <button type="button" aria-label="Xóa ảnh" onClick={() => setAttachment(null)}
+                  className="absolute -top-1 -right-2 rounded-full bg-gray-800 p-1 text-white hover:bg-gray-600">
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+            <div className="flex">
+              <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={selectImage} />
+              <button type="button" onClick={() => imageInput.current?.click()} disabled={isTyping || preparing}
+                aria-label="Đính kèm ảnh" title="Đính kèm ảnh sản phẩm"
+                className="mr-2 rounded-md px-2 text-blue-600 hover:bg-blue-50 disabled:opacity-50">
+                <ImagePlus size={22} />
+              </button>
+              <input
+                type="text"
+                name="chat-input"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder={attachment ? "Hỏi về ảnh này..." : "Nhập tin nhắn..."}
+                className="min-w-0 flex-1 border border-gray-300 rounded-l-md p-2 text-sm sm:text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                disabled={isTyping}
+                aria-label="Chat input"
+              />
+              <button
+                onClick={sendMessage}
+                className="bg-blue-600 text-white px-3 sm:px-4 rounded-r-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isTyping || preparing || (!inputValue.trim() && !attachment)} aria-label="Gửi tin nhắn"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+              </button>
+            </div>
           </div>
         </div>
       )}
