@@ -181,12 +181,21 @@ const ChatBot = () => {
       setInputValue(voiceBaseRef.current ? `${voiceBaseRef.current} ${clean}` : clean);
     };
     recognition.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      console.warn("SpeechRecognition error:", event.error, event.message || "");
+      if (event.error === "not-allowed") {
         setVoiceError("Bạn chưa cấp quyền micro cho trình duyệt.");
+      } else if (event.error === "service-not-allowed") {
+        setVoiceError("Trình duyệt đang chặn dịch vụ giọng nói (thử mở bằng Google Chrome).");
+      } else if (event.error === "audio-capture") {
+        setVoiceError("Không tìm thấy micro đang hoạt động. Kiểm tra cài đặt Sound trong Windows.");
+      } else if (event.error === "network") {
+        setVoiceError("Lỗi kết nối dịch vụ nhận diện giọng nói (Edge/Brave hay bị chặn, thử Google Chrome).");
+      } else if (event.error === "language-not-supported") {
+        setVoiceError("Trình duyệt chưa hỗ trợ nhận diện tiếng Việt (vi-VN).");
       } else if (event.error === "no-speech") {
-        setVoiceError("Chưa nghe thấy giọng nói. Bạn thử nói lại nhé.");
+        setVoiceError("Chưa nghe thấy giọng nói. Bạn thử nói gần micro hơn nhé.");
       } else if (event.error !== "aborted") {
-        setVoiceError("Không nhận diện được giọng nói. Bạn thử lại nhé.");
+        setVoiceError(`Không nhận diện được giọng nói (${event.error}). Bạn thử lại nhé.`);
       }
     };
     recognition.onend = () => {
