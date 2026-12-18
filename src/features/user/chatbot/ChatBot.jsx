@@ -98,6 +98,16 @@ async function prepareImage(file) {
   }
   const bitmap = await createImageBitmap(file);
   try {
+    // Let the AI service normalize the original pixels, just like a direct API upload.
+    // Only resize/re-encode files outside its upload limits.
+    if (file.size <= 2 * 1024 * 1024 && Math.max(bitmap.width, bitmap.height) <= 2048) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
     const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
