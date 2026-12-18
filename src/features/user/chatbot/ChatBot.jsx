@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import Cookies from "js-cookie";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Mic, MicOff, X } from "lucide-react";
 import { aiService } from "../../../services/user/ai.service";
 import { chatConversation } from "../../../services/user/chatConversation.js";
 import {
@@ -134,6 +134,75 @@ const ChatBot = () => {
   const [imageError, setImageError] = useState("");
   const [preparing, setPreparing] = useState(false);
   const imageRequest = useRef(0);
+  const recognitionRef = useRef(null);
+  const voiceBaseRef = useRef("");
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors when recognition has already ended.
+      }
+    }
+  };
+
+  useEffect(() => () => stopListening(), []);
+
+  const toggleVoice = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Trình duyệt chưa hỗ trợ nhập giọng nói. Hãy dùng Chrome hoặc Edge.");
+      return;
+    }
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    setVoiceError("");
+    voiceBaseRef.current = inputValue.trim();
+    const recognition = new SpeechRecognition();
+    recognition.lang = "vi-VN";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0].transcript;
+      }
+      const clean = transcript.trim();
+      setInputValue(voiceBaseRef.current ? `${voiceBaseRef.current} ${clean}` : clean);
+    };
+    recognition.onerror = (event) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setVoiceError("Bạn chưa cấp quyền micro cho trình duyệt.");
+      } else if (event.error === "no-speech") {
+        setVoiceError("Chưa nghe thấy giọng nói. Bạn thử nói lại nhé.");
+      } else if (event.error !== "aborted") {
+        setVoiceError("Không nhận diện được giọng nói. Bạn thử lại nhé.");
+      }
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceError("Không thể khởi động micro. Bạn thử lại nhé.");
+    }
+  };
 
   const selectImage = async (event) => {
     const file = event.target.files?.[0];
@@ -176,6 +245,7 @@ const ChatBot = () => {
 
 
   const sendMessage = async () => {
+    stopListening();
     if (preparing || pendingReply.current || (!inputValue.trim() && !attachment)) return;
     const messageToSend = inputValue.trim() || "Đây là sản phẩm nào?";
 
@@ -184,6 +254,7 @@ const ChatBot = () => {
     setMessages((prev) => [...prev, { sender: "user", content: messageToSend, attachment }]);
     setAttachment(null);
     setImageError("");
+    setVoiceError("");
     setInputValue("");
     setIsTyping(true);
 
@@ -242,11 +313,13 @@ const ChatBot = () => {
   };
 
   const clearChatHistory = () => {
+    stopListening();
     pendingReply.current = null;
     imageRequest.current += 1;
     setPreparing(false);
     setAttachment(null);
     setImageError("");
+    setVoiceError("");
     chatConversation.clear();
     try {
       sessionStorage.removeItem(HISTORY_KEY);
@@ -415,7 +488,9 @@ const ChatBot = () => {
 
           <div className="border-t border-gray-200 p-3 sm:p-4 shrink-0">
             {preparing && <p role="status" className="mb-2 text-sm text-gray-600">Đang xử lý ảnh…</p>}
+            {isListening && <p role="status" className="mb-2 text-sm text-red-600 font-medium">Đang nghe giọng nói (tiếng Việt)…</p>}
             {imageError && <p role="alert" className="mb-2 text-sm text-red-700">{imageError}</p>}
+            {voiceError && <p role="alert" className="mb-2 text-sm text-red-700">{voiceError}</p>}
             {attachment && (
               <div className="relative mb-2 w-fit">
                 <img src={attachment} alt="Ảnh đính kèm" className="h-16 max-w-40 rounded-lg border border-gray-200 object-contain" />
@@ -429,8 +504,16 @@ const ChatBot = () => {
               <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={selectImage} />
               <button type="button" onClick={() => imageInput.current?.click()} disabled={isTyping || preparing}
                 aria-label="Đính kèm ảnh" title="Đính kèm ảnh sản phẩm"
-                className="mr-2 rounded-md px-2 text-blue-600 hover:bg-blue-50 disabled:opacity-50">
+                className="mr-1 rounded-md px-2 text-blue-600 hover:bg-blue-50 disabled:opacity-50">
                 <ImagePlus size={22} />
+              </button>
+              <button type="button" onClick={toggleVoice} disabled={isTyping || preparing}
+                aria-label={isListening ? "Dừng ghi âm" : "Nhập bằng giọng nói"}
+                title={isListening ? "Dừng ghi âm" : "Nhập bằng giọng nói (tiếng Việt)"}
+                className={`mr-2 rounded-md px-2 transition-colors disabled:opacity-50 ${
+                  isListening ? "bg-red-50 text-red-600 animate-pulse" : "text-blue-600 hover:bg-blue-50"
+                }`}>
+                {isListening ? <MicOff size={20} /> : <Mic size={20} />}
               </button>
               <input
                 type="text"
