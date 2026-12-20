@@ -341,7 +341,7 @@ const ChatBot = () => {
   };
   
   return (
-    <div className="fixed bottom-4 right-4 z-50 font-sans">
+    <div className="fixed bottom-4 right-4 z-[110] font-sans">
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-300"

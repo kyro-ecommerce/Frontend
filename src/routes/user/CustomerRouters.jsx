@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Home from '../../pages/user/Home/Home';
 import UserAccount from '../../pages/user/UserAccount/UserAccount';
 import UserOrders from '../../pages/user/UserAccount/UserOrders';
@@ -41,7 +41,9 @@ const CustomerRouters = () => {
             <Route path="computer-parts/:secondLevelCategory?/:page?" element={<Catalog category="components" />} />
             <Route path="other-products/:secondLevelCategory?/:page?" element={<Catalog category="others" />} />
 
-            <Route path="product/all/:page?" element={<Catalog category="all" />} />
+            <Route path="products/:page?" element={<Catalog category="all" />} />
+            <Route path="product/all" element={<Navigate to="/products" replace />} />
+            <Route path="product/all/:page" element={<Navigate to="/products" replace />} />
             <Route path="product/:productId" element={<ProductDetail />} />
             
             {/* Protected Routes */}

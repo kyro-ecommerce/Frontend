@@ -149,7 +149,7 @@ const OrderManagement = () => {
             Không có đơn hàng nào {selectedStatus !== 'all' ? `ở trạng thái "${getStatusText(selectedStatus)}"` : ''}.
           </p>
           <button
-            onClick={() => navigate('/product/all')}
+            onClick={() => navigate('/products')}
             className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2.5 px-6 rounded-2xl shadow-md shadow-blue-100 transition-all cursor-pointer"
           >
             Khám phá sản phẩm

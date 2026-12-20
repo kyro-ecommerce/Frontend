@@ -149,12 +149,12 @@ const Footer = () => {
     if (otherCat) {
       extraLinks.push(...buildSubLinks(otherCat, "/other-products"));
     }
-    extraLinks.push({ label: "Tất cả sản phẩm", to: "/product/all" });
+    extraLinks.push({ label: "Tất cả sản phẩm", to: "/products" });
 
     sections.push({
       key: "others",
       title: "PC & Thiết bị khác",
-      titlePath: "/product/all",
+      titlePath: "/products",
       links: extraLinks,
     });
 

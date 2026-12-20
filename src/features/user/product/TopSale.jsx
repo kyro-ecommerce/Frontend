@@ -37,7 +37,7 @@ const TopSale = () => {
           Top Sale
         </div>
         <a
-          href="/product/all" 
+          href="/products" 
           className="text-sm font-semibold leading-none text-blue-600 transition-colors duration-300 hover:text-blue-900 hover:underline hover:underline-offset-4 hover:decoration-2"
         >
           Xem toàn bộ

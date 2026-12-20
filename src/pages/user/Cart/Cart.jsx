@@ -307,7 +307,7 @@ const Cart = () => {
                             Hãy khám phá hàng ngàn sản phẩm công nghệ chất lượng cao và chọn món hàng yêu thích của bạn nhé!
                         </p>
                         <button
-                            onClick={() => navigate('/product/all')}
+                            onClick={() => navigate('/products')}
                             className="bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm py-3.5 px-8 rounded-2xl shadow-lg shadow-red-100 transition-all cursor-pointer flex items-center gap-2"
                         >
                             <span>KHÁM PHÁ SẢN PHẨM</span>
