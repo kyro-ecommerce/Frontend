@@ -12,8 +12,8 @@ const BreadcrumbNav = () => {
     'phone': 'Điện thoại',
     'computer-parts': 'Linh kiện máy tính',
     'other-products': 'Sản phẩm khác',
-    'my-order': 'Đơn hàng của tôi',
-    'product': 'Sản phẩm',
+    'orders': 'Đơn hàng của tôi',
+    'products': 'Sản phẩm',
     'detail': 'Chi tiết sản phẩm',
     'account': 'Tài khoản',
     'cart': 'Giỏ hàng',
@@ -33,11 +33,7 @@ const BreadcrumbNav = () => {
         const url = `/${pathSegments.slice(0, index + 1).join('/')}`;
         const isLast = index === pathSegments.length - 1;
         
-        // Xử lý trường hợp segment là số trang
-        const isPageNumber = !isNaN(parseInt(segment));
-        const label = isPageNumber 
-          ? `Trang ${segment}` 
-          : (breadcrumbMap[segment] || segment);
+        const label = breadcrumbMap[segment] || segment;
         
         return (
           <React.Fragment key={segment}>

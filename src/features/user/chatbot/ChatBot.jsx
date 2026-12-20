@@ -443,7 +443,7 @@ const ChatBot = () => {
                       return (
                         <a
                           key={pid}
-                          href={`/product/${pid}`}
+                          href={`/products/${pid}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => reportChatClick(prod, index)}

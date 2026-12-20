@@ -23,7 +23,7 @@ const CartItem = ({ item, isSelected, onToggleSelect, onRemove, formatCurrency, 
 
     const handleProductClick = () => {
         if (targetProductId) {
-            navigate(`/product/${targetProductId}`);
+            navigate(`/products/${targetProductId}`);
         }
     };
 

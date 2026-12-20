@@ -117,7 +117,7 @@ test("card keeps compact configuration/reason, folds evidence, and disclosure cl
   assert.equal(stopped, true);
   assert.deepEqual(destinations, []);
   tree.props.onClick();
-  assert.deepEqual(destinations, ["/product/4?variant=9"]);
+  assert.deepEqual(destinations, ["/products/4?variant=9"]);
 });
 
 test("similar transport sends optional target_variant_id without changing BE fields", async () => {
@@ -151,7 +151,7 @@ test("tracked recommendation card is wrapped for impressions and reports an attr
     assert.equal(tree.props.tracking, tracking);
     tree.props.children.props.onClick();
     assert.deepEqual(sent, [["CLICK", 4, { recommendationId: "rec-7", position: 2, modelVersion: "sku:hybrid", surface: "similar" }]]);
-    assert.deepEqual(destinations, ["/product/4"]);
+    assert.deepEqual(destinations, ["/products/4"]);
   } finally {
     exposure.registerExposureSender(null);
   }

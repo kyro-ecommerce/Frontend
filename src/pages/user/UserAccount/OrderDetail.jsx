@@ -100,7 +100,7 @@ const OrderDetail = () => {
                 <AccountSidebar />
                 <Box className="flex-1 flex flex-col items-center justify-center py-20">
                     <Typography variant="h6" color="text.secondary">Không tìm thấy thông tin đơn hàng.</Typography>
-                    <MuiButton variant="outlined" onClick={() => navigate('/my-order')} sx={{mt:2}}>Quay lại danh sách</MuiButton>
+                    <MuiButton variant="outlined" onClick={() => navigate('/orders')} sx={{mt:2}}>Quay lại danh sách</MuiButton>
                 </Box>
             </div>
           </main>
@@ -116,7 +116,7 @@ const OrderDetail = () => {
           <div className="flex-1 bg-white p-6 rounded-3xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
             <div className="flex flex-col sm:flex-row justify-between items-center mb-6 pb-4 border-b border-gray-200">
               <h1 className="text-xl sm:text-2xl font-bold text-gray-800">Chi tiết đơn hàng {order.orderCode}</h1>
-              <MuiButton variant="outlined" onClick={() => navigate('/my-order')} size="small">Quay lại danh sách</MuiButton>
+              <MuiButton variant="outlined" onClick={() => navigate('/orders')} size="small">Quay lại danh sách</MuiButton>
             </div>
 
             {order.orderStatus === 'CANCELLED' && order.paymentStatus === 'COMPLETED' && (
@@ -150,7 +150,7 @@ const OrderDetail = () => {
                   const targetProductId = item.productId || item.id;
                   const handleProductClick = () => {
                     if (targetProductId) {
-                      navigate(`/product/${targetProductId}`);
+                      navigate(`/products/${targetProductId}`);
                     }
                   };
 

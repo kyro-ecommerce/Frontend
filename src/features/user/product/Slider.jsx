@@ -9,7 +9,7 @@ const TECH_SLIDES = [
     bg: '#1E293B',
     ghostText: "LAPTOP",
     tag: "BẢO HÀNH 24 THÁNG",
-    link: "/laptop",
+    link: "/categories/laptop",
     src: '/laptop.png'
   },
   {
@@ -19,7 +19,7 @@ const TECH_SLIDES = [
     bg: '#0F766E',
     ghostText: "PHONE",
     tag: "GIẢM SỐC TỚI 40%",
-    link: "/phone",
+    link: "/categories/phone",
     src: '/phone.png'
   },
   {
@@ -29,7 +29,7 @@ const TECH_SLIDES = [
     bg: '#831843',
     ghostText: "HARDWARE",
     tag: "CHÍNH HÃNG 100%",
-    link: "/computer-parts",
+    link: "/categories/computer-parts",
     src: '/hardware.png'
   },
   {
@@ -39,7 +39,7 @@ const TECH_SLIDES = [
     bg: '#1D4ED8',
     ghostText: "GEAR",
     tag: "MIỄN PHÍ GIAO HÀNG",
-    link: "/accessories",
+    link: "/categories/accessories",
     src: '/device.png'
   }
 ];

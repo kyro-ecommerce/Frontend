@@ -31,16 +31,16 @@ export const formatPrice = (price) => {
 };
 
 export const useCatalogPage = (categoryProp) => {
-  const { secondLevelCategory: secondLevelCategoryProp, search: keywordFromPath, page: pageFromParams } = useParams();
+  const { secondLevelCategory: secondLevelCategoryProp } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
 
-  const pageFromQuery = searchParams.get('page');
-  const currentPage = parseInt(pageFromQuery || pageFromParams || "1", 10);
+  const pageFromQuery = Number(searchParams.get('page'));
+  const currentPage = Number.isSafeInteger(pageFromQuery) && pageFromQuery > 0 ? pageFromQuery : 1;
   const itemsPerPage = 12;
 
-  const keyword = searchParams.get('q') || keywordFromPath || null;
+  const keyword = searchParams.get('q') || null;
 
   const [allFilteredProducts, setAllFilteredProducts] = useState([]);
   const [currentProducts, setCurrentProducts] = useState([]);
@@ -208,9 +208,7 @@ export const useCatalogPage = (categoryProp) => {
     "gaming-console": "Máy chơi game"
   };
 
-  const pageTitle = searchParams.get('q')
-    ? `Kết quả tìm kiếm: "${searchParams.get('q')}"`
-    : keyword
+  const pageTitle = keyword
       ? `Kết quả tìm kiếm: "${keyword}"`
       : secondLevelCategoryProp
         ? `${categoryTitleMap[categoryProp] || categoryProp} - ${secondLevelCategoryTitleMap[secondLevelCategoryProp] || secondLevelCategoryProp}`

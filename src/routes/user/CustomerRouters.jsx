@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom';
 import Home from '../../pages/user/Home/Home';
 import UserAccount from '../../pages/user/UserAccount/UserAccount';
 import UserOrders from '../../pages/user/UserAccount/UserOrders';
@@ -25,6 +25,29 @@ const ScrollToTop = () => {
   return null;
 };
 
+const categories = {
+  laptop: 'laptop',
+  'desktop-computers': 'desktops',
+  accessories: 'accessories',
+  phone: 'phone',
+  tablet: 'tablet',
+  'computer-parts': 'components',
+  'other-products': 'others',
+};
+
+// Preserve bookmarks, checkout state and links shared before the route change.
+const LegacyRedirect = ({ base }) => {
+  const { id, page, term } = useParams();
+  const { search, hash, state } = useLocation();
+  const params = new URLSearchParams(search);
+  if (term && !params.has('q')) params.set('q', term.replace(/^search=/, ''));
+  if (page && !params.has('page')) params.set('page', page);
+  const pathname = id ? `${base}/${encodeURIComponent(id)}` : base;
+  return (
+    <Navigate replace state={state} to={{ pathname, search: params.toString(), hash }} />
+  );
+};
+
 const CustomerRouters = () => {
   return (
     <div>
@@ -33,21 +56,27 @@ const CustomerRouters = () => {
         <Routes>
           <Route path="/" element={<AppLayout />}>
             <Route index element={<Home />} />
-            <Route path="laptop/:secondLevelCategory?/:page?" element={<Catalog category="laptop" />} />
-            <Route path="desktop-computers/:secondLevelCategory?/:page?" element={<Catalog category="desktops" />} />
-            <Route path="accessories/:secondLevelCategory?/:page?" element={<Catalog category="accessories" />} />
-            <Route path="phone/:secondLevelCategory?/:page?" element={<Catalog category="phone" />} />
-            <Route path="tablet/:secondLevelCategory?/:page?" element={<Catalog category="tablet" />} />
-            <Route path="computer-parts/:secondLevelCategory?/:page?" element={<Catalog category="components" />} />
-            <Route path="other-products/:secondLevelCategory?/:page?" element={<Catalog category="others" />} />
+            <Route path="products" element={<Catalog category="all" />} />
+            <Route path="products/:productId" element={<ProductDetail />} />
+            {Object.entries(categories).map(([slug, category]) => (
+              <Route key={slug} path={`categories/${slug}/:secondLevelCategory?`}
+                element={<Catalog category={category} />} />
+            ))}
 
-            <Route path="products/:page?" element={<Catalog category="all" />} />
-            <Route path="product/all" element={<Navigate to="/products" replace />} />
-            <Route path="product/all/:page" element={<Navigate to="/products" replace />} />
-            <Route path="product/:productId" element={<ProductDetail />} />
-            
+            <Route path="product/all/:page?" element={<LegacyRedirect base="/products" />} />
+            <Route path="product/:id" element={<LegacyRedirect base="/products" />} />
+            <Route path="search/:term?/:page?" element={<LegacyRedirect base="/products" />} />
+            <Route path="my-order/:id?" element={<LegacyRedirect base="/orders" />} />
+            {Object.entries(categories).flatMap(([slug, category]) =>
+              // Older sidebar links sometimes used the internal category key.
+              [...new Set([slug, category])].map(alias => (
+                <Route key={`legacy-${alias}`} path={`${alias}/:id?/:page?`}
+                  element={<LegacyRedirect base={`/categories/${slug}`} />} />
+              ))
+            )}
+
             {/* Protected Routes */}
-            <Route path="my-order" element={
+            <Route path="orders" element={
               <ProtectedRoute>
                 <UserOrders />
               </ProtectedRoute>
@@ -59,7 +88,7 @@ const CustomerRouters = () => {
               </ProtectedRoute>
             } />
             
-            <Route path="my-order/:orderId" element={
+            <Route path="orders/:orderId" element={
               <ProtectedRoute>
                 <OrderDetail />
               </ProtectedRoute>
@@ -81,8 +110,6 @@ const CustomerRouters = () => {
             <Route path="login" element={<LoginPage />} />
             <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="oauth2/redirect" element={<OAuthRedirect />} />
-            <Route path="search" element={<Catalog category="all" />} />
-            <Route path="search/search=:search/:page?" element={<Catalog category="all" />} />
           </Route>
         </Routes>
       </FilterProvider>

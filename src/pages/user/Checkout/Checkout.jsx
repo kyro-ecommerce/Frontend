@@ -236,7 +236,7 @@ const Checkout = () => {
                         />
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, flexWrap: 'wrap' }}>
-                        <MuiButton variant="outlined" onClick={() => navigate(`/my-order/${orderId || ''}`)}>Xem chi tiết đơn hàng</MuiButton>
+                        <MuiButton variant="outlined" onClick={() => navigate(orderId ? `/orders/${orderId}` : '/orders')}>Xem chi tiết đơn hàng</MuiButton>
                     </Box>
                 </Box>
             );
@@ -254,7 +254,7 @@ const Checkout = () => {
             return (
                  <Box sx={{ textAlign: 'center', py: 10 }}>
                     <Typography sx={{ mb: 2 }}>Không tìm thấy thông tin đơn hàng.</Typography>
-                    <MuiButton variant="outlined" onClick={() => navigate('/my-order')}>Xem lịch sử đơn hàng</MuiButton>
+                    <MuiButton variant="outlined" onClick={() => navigate('/orders')}>Xem lịch sử đơn hàng</MuiButton>
                  </Box>
             );
         }
@@ -328,7 +328,7 @@ const Checkout = () => {
                             TIẾP TỤC MUA SẮM
                         </button>
                         <button
-                            onClick={() => navigate(`/my-order/${orderId || ''}`)}
+                            onClick={() => navigate(orderId ? `/orders/${orderId}` : '/orders')}
                             className="px-8 py-3 rounded-2xl border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-bold transition-all cursor-pointer"
                         >
                             XEM ĐƠN HÀNG
