@@ -54,7 +54,7 @@ export const useUserOrdersPage = () => {
   }, []);
 
   const handleViewOrderDetails = useCallback((orderId) => {
-    navigate(`/my-order/${orderId}`);
+    navigate(`/orders/${orderId}`);
   }, [navigate]);
 
   const statusFilters = [

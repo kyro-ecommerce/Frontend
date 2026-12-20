@@ -41,7 +41,7 @@ const ProductCard = ({
   const handleCardClick = () => {
     sendRecommendationEvent("CLICK", productId, tracking);
     if (productId) {
-    navigate(`/product/${productId}${selectedVariant ? `?variant=${selectedVariant.variant_id}` : ""}`);
+      navigate(`/products/${productId}${selectedVariant ? `?variant=${selectedVariant.variant_id}` : ""}`);
     }
   };
 

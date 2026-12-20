@@ -35,7 +35,7 @@ const ProductCardList = ({
 
   const handleViewDetails = () => {
     if (productId) {
-      navigate(`/product/${productId}`);
+      navigate(`/products/${productId}`);
     }
   };
 

@@ -182,41 +182,41 @@ const Header = () => {
             Trang chủ
           </Link>
           <Link
-            to="/laptop"
+            to="/categories/laptop"
             className={`py-1 hover:text-blue-600 transition-colors duration-300 cursor-pointer ${
-              isActive('/laptop') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
+              isActive('/categories/laptop') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
             }`}
           >
             Laptop
           </Link>
           <Link
-            to="/desktop-computers"
+            to="/categories/desktop-computers"
             className={`py-1 hover:text-blue-600 transition-colors duration-300 cursor-pointer ${
-              isActive('/desktop-computers') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
+              isActive('/categories/desktop-computers') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
             }`}
           >
             Máy tính bàn
           </Link>
           <Link
-            to="/accessories"
+            to="/categories/accessories"
             className={`py-1 hover:text-blue-600 transition-colors duration-300 cursor-pointer ${
-              isActive('/accessories') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
+              isActive('/categories/accessories') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
             }`}
           >
             Phụ kiện
           </Link>
           <Link
-            to="/phone"
+            to="/categories/phone"
             className={`py-1 hover:text-blue-600 transition-colors duration-300 cursor-pointer ${
-              isActive('/phone') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
+              isActive('/categories/phone') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
             }`}
           >
             Điện thoại
           </Link>
           <Link
-            to="/computer-parts"
+            to="/categories/computer-parts"
             className={`py-1 hover:text-blue-600 transition-colors duration-300 cursor-pointer ${
-              isActive('/computer-parts') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
+              isActive('/categories/computer-parts') ? 'text-blue-600 border-b-2 border-blue-600 font-bold' : 'text-gray-700'
             }`}
           >
             Linh kiện
@@ -231,9 +231,9 @@ const Header = () => {
           </Link>
           {isAuthenticated && user && (
             <Link
-              to="/my-order"
+              to="/orders"
               className={`px-4 py-1 text-xs text-blue-600 border border-blue-600 rounded-full hover:bg-blue-600 hover:text-white transition-colors duration-300 cursor-pointer ${
-                isActive('/my-order') ? 'bg-blue-600 text-white font-bold' : ''
+                isActive('/orders') ? 'bg-blue-600 text-white font-bold' : ''
               }`}
             >
               Đơn hàng

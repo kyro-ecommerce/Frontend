@@ -34,7 +34,7 @@ const AccountSidebar = () => {
         <Link
           to="/account"
           className={`block px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all duration-150 ${
-            isActive('/account') && !location.pathname.includes('/my-order')
+            isActive('/account') && !location.pathname.includes('/orders')
               ? 'bg-blue-50 text-blue-600 font-bold'
               : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
           }`}
@@ -42,9 +42,9 @@ const AccountSidebar = () => {
           Thông tin cá nhân & Địa chỉ
         </Link>
         <Link
-          to="/my-order"
+          to="/orders"
           className={`block px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all duration-150 ${
-            isActive('/my-order')
+            isActive('/orders')
               ? 'bg-blue-50 text-blue-600 font-bold'
               : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
           }`}

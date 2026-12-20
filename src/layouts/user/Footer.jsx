@@ -84,7 +84,7 @@ const Footer = () => {
     const buildSubLinks = (cat, prefix) =>
       (cat?.subCategories || []).map((sub) => ({
         label: getCategoryLabel(sub.name),
-        to: `${prefix}/${toSlug(sub.name)}`,
+        to: `${prefix}/${encodeURIComponent(toSlug(sub.name))}`,
       }));
 
     const sections = [];
@@ -94,8 +94,8 @@ const Footer = () => {
       sections.push({
         key: "phone",
         title: getCategoryLabel(phoneCat.name),
-        titlePath: "/phone",
-        links: [{ label: "Tất cả điện thoại", to: "/phone" }, ...buildSubLinks(phoneCat, "/phone")],
+        titlePath: "/categories/phone",
+        links: [{ label: "Tất cả điện thoại", to: "/categories/phone" }, ...buildSubLinks(phoneCat, "/categories/phone")],
       });
     }
 
@@ -104,8 +104,8 @@ const Footer = () => {
       sections.push({
         key: "laptop",
         title: getCategoryLabel(laptopCat.name),
-        titlePath: "/laptop",
-        links: [{ label: "Tất cả laptop", to: "/laptop" }, ...buildSubLinks(laptopCat, "/laptop")],
+        titlePath: "/categories/laptop",
+        links: [{ label: "Tất cả laptop", to: "/categories/laptop" }, ...buildSubLinks(laptopCat, "/categories/laptop")],
       });
     }
 
@@ -114,8 +114,8 @@ const Footer = () => {
       sections.push({
         key: "tablet",
         title: getCategoryLabel(tabletCat.name),
-        titlePath: "/tablet",
-        links: [{ label: "Tất cả máy tính bảng", to: "/tablet" }, ...buildSubLinks(tabletCat, "/tablet")],
+        titlePath: "/categories/tablet",
+        links: [{ label: "Tất cả máy tính bảng", to: "/categories/tablet" }, ...buildSubLinks(tabletCat, "/categories/tablet")],
       });
     }
 
@@ -124,8 +124,8 @@ const Footer = () => {
     if (accessoriesCat || accessoryCat) {
       const seen = new Set();
       const mergedLinks = [
-        ...buildSubLinks(accessoriesCat, "/accessories"),
-        ...buildSubLinks(accessoryCat, "/accessories"),
+        ...buildSubLinks(accessoriesCat, "/categories/accessories"),
+        ...buildSubLinks(accessoryCat, "/categories/accessories"),
       ].filter((item) => {
         if (seen.has(item.to)) return false;
         seen.add(item.to);
@@ -134,8 +134,8 @@ const Footer = () => {
       sections.push({
         key: "accessories",
         title: "Phụ kiện",
-        titlePath: "/accessories",
-        links: [{ label: "Tất cả phụ kiện", to: "/accessories" }, ...mergedLinks],
+        titlePath: "/categories/accessories",
+        links: [{ label: "Tất cả phụ kiện", to: "/categories/accessories" }, ...mergedLinks],
       });
     }
 
@@ -143,11 +143,11 @@ const Footer = () => {
     const otherCat = byKey.get("other-products");
     const extraLinks = [];
     if (desktopCat) {
-      extraLinks.push({ label: getCategoryLabel(desktopCat.name), to: "/desktop-computers" });
-      extraLinks.push(...buildSubLinks(desktopCat, "/desktop-computers"));
+      extraLinks.push({ label: getCategoryLabel(desktopCat.name), to: "/categories/desktop-computers" });
+      extraLinks.push(...buildSubLinks(desktopCat, "/categories/desktop-computers"));
     }
     if (otherCat) {
-      extraLinks.push(...buildSubLinks(otherCat, "/other-products"));
+      extraLinks.push(...buildSubLinks(otherCat, "/categories/other-products"));
     }
     extraLinks.push({ label: "Tất cả sản phẩm", to: "/products" });
 

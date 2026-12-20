@@ -99,7 +99,7 @@ const SearchBar = () => {
     setIsLoading(false);
     inputRef.current?.blur();
     if (searchTerm.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+      navigate(`/products?q=${encodeURIComponent(searchTerm.trim())}`);
     }
   };
 
@@ -107,7 +107,7 @@ const SearchBar = () => {
     suppressOpenRef.current = true;
     setIsOpen(false);
     inputRef.current?.blur();
-    navigate(`/product/${productId}`);
+    navigate(`/products/${productId}`);
   };
 
   const handleClear = () => {

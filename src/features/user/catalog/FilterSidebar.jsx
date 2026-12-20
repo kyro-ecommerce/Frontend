@@ -7,7 +7,7 @@ import Filter from "./Filter";
 const priceRanges = [
   // ... (dữ liệu giá)
     { range: "50.000 To 200.000", value: "50000-199999" },
-    { range: "100.000 To 500.000", value: "200000-499999" },
+    { range: "200.000 To 500.000", value: "200000-499999" },
     { range: "500.000 To 2.000.000", value: "500000-1999999" },
     { range: "2.000.000 To 10.000.000", value: "2000000-9999999" },
     { range: "10.000.000 To 50.000.000", value: "10000000-49999999" },
@@ -61,34 +61,15 @@ const FilterSidebar = ({ topCategory, categoryTree }) => {
   const handleClearAll = () => { /* ... */
     clearAllFilters();
   };
-  // ----------------------------------------
 
-    // Hàm xử lý chọn Radio Button Category (Điều hướng)
-
-
-
-    // *** Sửa đổi handleCategoryChange ***
-    const handleCategoryChange = (slug) => {
-      // Lấy query parameters hiện tại (color, price, sort, v.v.)
-      const params = new URLSearchParams(location.search);
-      
-      // Xây dựng URL mới dựa vào slug
-      let targetPath;
-    
-      if (slug) {
-        // Nếu có slug (chọn subcategory cụ thể), URL sẽ là: /topCategory/slug
-        targetPath = `/${topCategory}/${slug}`;
-      } else {
-        // Nếu slug rỗng (chọn "All"), URL sẽ chỉ là: /topCategory
-        targetPath = `/${topCategory}`;
-      }
-    
-      const queryString = params.toString();
-      const targetUrl = `${targetPath}${queryString ? `?${queryString}` : ''}`;
-    
-      console.log(`Navigating to category: ${targetUrl}`);
-      navigate(targetUrl, { replace: true });
-    };
+  const handleCategoryChange = (slug) => {
+    // Giữ đường dẫn đã đăng ký, ví dụ desktop-computers thay vì khóa nội bộ desktops.
+    const basePath = location.pathname.split("/").slice(0, 3).join("/");
+    const pathname = slug ? `${basePath}/${encodeURIComponent(slug)}` : basePath;
+    const params = new URLSearchParams(location.search);
+    params.delete("page");
+    navigate({ pathname, search: params.toString() }, { replace: true });
+  };
 
   return (
     <aside className="w-full md:w-64 shrink-0">
