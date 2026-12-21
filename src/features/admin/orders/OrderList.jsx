@@ -190,7 +190,7 @@ const OrderList = ({
 
                                 {/* THANH TOÁN - FILTER GẮN TRỰC TIẾP TRÊN HEADER */}
                                 <th className="py-3.5 px-4 text-center">
-                                    <div className="inline-flex flex-wrap items-center justify-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-xl shadow-2xs">
+                                    <div className="inline-flex flex-nowrap items-center justify-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-xl shadow-2xs">
                                         <span className="text-slate-600 font-extrabold whitespace-nowrap">THANH TOÁN</span>
                                         <select
                                             value={paymentMethod || "all"}

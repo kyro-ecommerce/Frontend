@@ -30,7 +30,6 @@ const TopSellingProducts = ({ products = [] }) => {
                 {safeProducts.length > 0 ? (
                     <div className="space-y-3">
                         {safeProducts.map((product, index) => {
-                            const img = product.imageUrl || product.imageUrls?.[0]?.imageUrl || product.imageUrls?.[0]?.downloadUrl || product.images?.[0]?.downloadUrl || product.images?.[0]?.url;
                             const title = product.title || product.name;
                             const discountedPrice = product.minSalePrice;
                             const price = product.minPrice || 0;
@@ -39,17 +38,10 @@ const TopSellingProducts = ({ products = [] }) => {
 
                             return (
                                 <div key={product.id || index} className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 transition-all">
-                                    <div className="flex items-center gap-3 min-w-0">
+                                    <div className="flex items-center gap-3 min-w-0 [&>span]:shrink-0">
                                         {getRankBadge(index)}
-                                        <div className="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden shrink-0 border border-slate-200/60 p-0.5">
-                                            {img ? (
-                                                <img className="w-full h-full object-cover rounded-md" src={img} alt={title} />
-                                            ) : (
-                                                <div className="flex items-center justify-center w-full h-full text-[10px] text-slate-400">N/A</div>
-                                            )}
-                                        </div>
                                         <div className="min-w-0">
-                                            <div className="font-semibold text-xs text-slate-800 truncate max-w-36">{title}</div>
+                                            <div className="font-semibold text-xs text-slate-800 truncate">{title}</div>
                                             <div className="text-xs font-extrabold text-[#1D7461] mt-0.5">
                                                 {hasDiscount ? (
                                                     <span className="flex items-center gap-1.5">
